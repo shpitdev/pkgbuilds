@@ -101,12 +101,12 @@ for layout in core-only compute-module-ts compute-modules/typescript; do
   mkdir "${work}/installed"
   tar -xf "${packages[0]}" -C "${work}/installed"
   installed="${work}/installed/usr"
-  for launcher in foundry-cli foundry-cli-go fcli; do
-    [[ "$(readlink "${installed}/bin/${launcher}")" == ../lib/foundry-cli/bin/foundry-cli-go ]]
-    [[ "$("${installed}/bin/${launcher}")" == fixture-cli ]]
+  [[ "$(readlink "${installed}/bin/foundry-cli-go")" == ../lib/foundry-cli/bin/foundry-cli-go ]]
+  [[ "$("${installed}/bin/foundry-cli-go")" == fixture-cli ]]
+  for launcher in foundry-cli-ts foundry-cli fcli; do
+    [[ "$(readlink "${installed}/bin/${launcher}")" == ../lib/foundry-cli/bin/foundry-cli-ts ]]
+    [[ "$("${installed}/bin/${launcher}")" == fixture-ts ]]
   done
-  [[ "$(readlink "${installed}/bin/foundry-cli-ts")" == ../lib/foundry-cli/bin/foundry-cli-ts ]]
-  [[ "$("${installed}/bin/foundry-cli-ts")" == fixture-ts ]]
   cmp "${work}/archive/foundry-cli" "${installed}/lib/foundry-cli/bin/foundry-cli-go"
   cmp "${work}/archive/bin/foundry-cli-ts" "${installed}/lib/foundry-cli/bin/foundry-cli-ts"
   diff -r "${work}/archive/libexec" "${installed}/lib/foundry-cli/libexec"
