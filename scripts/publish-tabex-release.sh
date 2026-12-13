@@ -28,6 +28,7 @@ public_tag="tabex-${release_tag}"
 assets=(
   "tabex_${release_tag}_darwin_arm64.tar.gz"
   "tabex_${release_tag}_linux_amd64.tar.gz"
+  "tabex_${release_tag}_linux_arm64.tar.gz"
 )
 expected_names_json="$(printf '%s\n' "${assets[@]}" | jq -R . | jq -s .)"
 workdir="$(mktemp -d)"
