@@ -7,29 +7,16 @@ trap 'rm -rf "${workdir}"' EXIT
 mkdir -p "${workdir}/bin" "${workdir}/assets"
 
 release_tag="v9.8.7"
-for platform in darwin_arm64 linux_amd64; do
+for platform in darwin_arm64 linux_amd64 linux_arm64; do
   archive_root="tabex_${release_tag}_${platform}"
   mkdir -p "${workdir}/stage/${archive_root}"
   printf '#!/usr/bin/env bash\n' > "${workdir}/stage/${archive_root}/tabex"
   chmod +x "${workdir}/stage/${archive_root}/tabex"
   tar -czf "${workdir}/assets/${archive_root}.tar.gz" -C "${workdir}/stage" "${archive_root}"
-done
-
-darwin_sha="$(sha256sum "${workdir}/assets/tabex_${release_tag}_darwin_arm64.tar.gz" | awk '{print $1}')"
-linux_sha="$(sha256sum "${workdir}/assets/tabex_${release_tag}_linux_amd64.tar.gz" | awk '{print $1}')"
-jq -n \
-  --arg tag "${release_tag}" \
-  --arg darwin_sha "${darwin_sha}" \
-  --arg linux_sha "${linux_sha}" \
-  '{
-    tag_name: $tag,
-    draft: false,
-    prerelease: false,
-    assets: [
-      {name: ("tabex_" + $tag + "_darwin_arm64.tar.gz"), digest: ("sha256:" + $darwin_sha)},
-      {name: ("tabex_" + $tag + "_linux_amd64.tar.gz"), digest: ("sha256:" + $linux_sha)}
-    ]
-  }' > "${workdir}/source-release.json"
+  sha="$(sha256sum "${workdir}/assets/${archive_root}.tar.gz" | awk '{print $1}')"
+  jq -n --arg name "${archive_root}.tar.gz" --arg sha "${sha}" '{name: $name, digest: ("sha256:" + $sha)}'
+done | jq -s --arg tag "${release_tag}" \
+  '{tag_name: $tag, draft: false, prerelease: false, assets: .}' > "${workdir}/source-release.json"
 
 cat > "${workdir}/bin/gh" <<'EOF'
 #!/usr/bin/env bash
@@ -97,6 +84,9 @@ PATH="${workdir}/bin:${PATH}" \
 
 grep -Fq 'tabex-v9.8.7' "${workdir}/create.log"
 grep -Fq -- '--latest=false' "${workdir}/create.log"
+for platform in darwin_arm64 linux_amd64 linux_arm64; do
+  grep -Fq "tabex_${release_tag}_${platform}.tar.gz" "${workdir}/create.log"
+done
 if grep -Fq -- '--clobber' "${workdir}/create.log"; then
   echo "Publisher must not overwrite existing public assets." >&2
   exit 1
