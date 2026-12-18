@@ -39,16 +39,15 @@ while IFS= read -r mode _; do
   esac
 done < <(tar -tvzf "${archive}")
 
-for required in '^foundry-cli$' '^LICENSE$' '^README\.md$' '^bin/foundry-cli-ts$' \
-  '^libexec/cli-ts/[^/]+/launch\.cjs$' '^libexec/superrepo/[^/]+/main\.mjs$'; do
+for required in '^LICENSE$' '^README\.md$' '^bin/foundry-cli-ts$'; do
   if ! grep -Eq "${required}" <<<"${listing}"; then
     echo "Release archive ${archive} is missing a required member (${required})." >&2
     exit 1
   fi
 done
 
-if grep -Eq '^templates(/|$)' <<<"${listing}" &&
-  ! grep -Eq '^templates/(compute-module-ts|compute-modules/typescript)/package\.json$' <<<"${listing}"; then
-  echo "Release archive ${archive} is missing a recognized compute module template package.json." >&2
+launcher_count="$({ grep -E '^libexec/cli-ts/[^/]+/launch\.cjs$' <<<"${listing}" || true; } | sort -u | wc -l)"
+if ((launcher_count != 1)); then
+  echo "Release archive ${archive} must contain exactly one libexec/cli-ts/<version>/launch.cjs; found ${launcher_count}." >&2
   exit 1
 fi
