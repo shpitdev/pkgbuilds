@@ -33,25 +33,22 @@ make_workspace() {
     cp "${repo_root}/scripts/${script}.sh" "${work}/repo/scripts/"
   done
   cp "${repo_root}/foundry-cli-bin/"{PKGBUILD,.SRCINFO,foundry-cli-bin.install} "${work}/repo/foundry-cli-bin/"
-  printf '#!/usr/bin/env bash\nprintf "fixture-cli\\n"\n' > "${work}/archive/foundry-cli"
-  chmod +x "${work}/archive/foundry-cli"
   printf 'Fixture license\n' > "${work}/archive/LICENSE"
   printf '# Foundry CLI fixture\n' > "${work}/archive/README.md"
-  mkdir -p "${work}/archive/bin" "${work}/archive/libexec/cli-ts/1.0.0" "${work}/archive/libexec/superrepo/1.0.0"
+  mkdir -p "${work}/archive/bin" "${work}/archive/libexec/cli-ts/1.0.0/chunks"
   printf '#!/bin/sh\necho fixture-ts\n' > "${work}/archive/bin/foundry-cli-ts"
   chmod +x "${work}/archive/bin/foundry-cli-ts"
-  printf 'TS payload\n' > "${work}/archive/libexec/cli-ts/1.0.0/launch.cjs"
-  printf 'SuperRepo payload\n' > "${work}/archive/libexec/superrepo/1.0.0/main.mjs"
-  local members=(foundry-cli LICENSE README.md bin libexec)
-  if [[ "${layout}" != core-only ]]; then
-    mkdir -p "${work}/archive/templates/${layout}"
-    printf '{"name":"fixture-template"}\n' > "${work}/archive/templates/${layout}/package.json"
-    members+=(templates)
-    if [[ "${layout}" == compute-modules/typescript ]]; then
-      printf '# Original template documentation\n' > "${work}/archive/templates/README.md"
-      printf 'Fixture notice\n' > "${work}/archive/NOTICE"
-      members+=(NOTICE)
-    fi
+  printf 'TS launcher\n' > "${work}/archive/libexec/cli-ts/1.0.0/launch.cjs"
+  printf 'TS payload\n' > "${work}/archive/libexec/cli-ts/1.0.0/chunks/main.mjs"
+  local members=(LICENSE README.md bin libexec)
+  if [[ "${layout}" == with-go-extras ]]; then
+    mkdir -p "${work}/archive/libexec/superrepo/1.0.0" "${work}/archive/templates/compute-module-ts"
+    printf '#!/bin/sh\necho fixture-go\n' > "${work}/archive/foundry-cli"
+    chmod +x "${work}/archive/foundry-cli"
+    printf 'SuperRepo payload\n' > "${work}/archive/libexec/superrepo/1.0.0/main.mjs"
+    printf '{"name":"fixture-template"}\n' > "${work}/archive/templates/compute-module-ts/package.json"
+    printf 'Fixture notice\n' > "${work}/archive/NOTICE"
+    members+=(foundry-cli templates NOTICE)
   fi
   export ARCHIVE_FIXTURE="${work}/release.tar.gz" RELEASE_FIXTURE="${work}/release.json"
   tar -C "${work}/archive" -czf "${ARCHIVE_FIXTURE}" "${members[@]}"
@@ -82,7 +79,32 @@ run_makepkg() {
   fi
 }
 
-for layout in core-only compute-module-ts compute-modules/typescript; do
+expected_tree="$(cat <<'TREE'
+bin d
+bin/fcli l
+bin/foundry-cli l
+bin/foundry-cli-ts l
+lib d
+lib/foundry-cli d
+lib/foundry-cli/bin d
+lib/foundry-cli/bin/foundry-cli-ts f
+lib/foundry-cli/libexec d
+lib/foundry-cli/libexec/cli-ts d
+lib/foundry-cli/libexec/cli-ts/1.0.0 d
+lib/foundry-cli/libexec/cli-ts/1.0.0/chunks d
+lib/foundry-cli/libexec/cli-ts/1.0.0/chunks/main.mjs f
+lib/foundry-cli/libexec/cli-ts/1.0.0/launch.cjs f
+share d
+share/doc d
+share/doc/foundry-cli-bin d
+share/doc/foundry-cli-bin/README.md f
+share/licenses d
+share/licenses/foundry-cli-bin d
+share/licenses/foundry-cli-bin/LICENSE f
+TREE
+)"
+
+for layout in ts-only with-go-extras; do
   work="${test_root}/${layout}"
   make_workspace "${work}" "${layout}"
   "${work}/repo/scripts/update-foundry-cli-bin.sh"
@@ -101,40 +123,27 @@ for layout in core-only compute-module-ts compute-modules/typescript; do
   mkdir "${work}/installed"
   tar -xf "${packages[0]}" -C "${work}/installed"
   installed="${work}/installed/usr"
-  [[ "$(readlink "${installed}/bin/foundry-cli-go")" == ../lib/foundry-cli/bin/foundry-cli-go ]]
-  [[ "$("${installed}/bin/foundry-cli-go")" == fixture-cli ]]
+  diff -u <(printf '%s\n' "${expected_tree}") <(cd "${installed}" && find . -mindepth 1 -printf '%P %y\n' | LC_ALL=C sort)
   for launcher in foundry-cli-ts foundry-cli fcli; do
     [[ "$(readlink "${installed}/bin/${launcher}")" == ../lib/foundry-cli/bin/foundry-cli-ts ]]
     [[ "$("${installed}/bin/${launcher}")" == fixture-ts ]]
   done
-  cmp "${work}/archive/foundry-cli" "${installed}/lib/foundry-cli/bin/foundry-cli-go"
   cmp "${work}/archive/bin/foundry-cli-ts" "${installed}/lib/foundry-cli/bin/foundry-cli-ts"
-  diff -r "${work}/archive/libexec" "${installed}/lib/foundry-cli/libexec"
+  [[ -x "${installed}/lib/foundry-cli/bin/foundry-cli-ts" ]]
+  diff -r "${work}/archive/libexec/cli-ts" "${installed}/lib/foundry-cli/libexec/cli-ts"
   cmp "${work}/archive/LICENSE" "${installed}/share/licenses/foundry-cli-bin/LICENSE"
   cmp "${work}/archive/README.md" "${installed}/share/doc/foundry-cli-bin/README.md"
-  if [[ "${layout}" == core-only ]]; then
-    [[ ! -e "${installed}/lib/foundry-cli/templates" ]]
-    [[ ! -e "${installed}/share/licenses/foundry-cli-bin/NOTICE" ]]
-  else
-    cmp "${work}/archive/templates/${layout}/package.json" \
-      "${installed}/lib/foundry-cli/templates/${layout}/package.json"
-    if [[ -f "${work}/archive/templates/README.md" ]]; then
-      diff -r "${work}/archive/templates" "${installed}/lib/foundry-cli/templates"
-      cmp "${work}/archive/NOTICE" "${installed}/share/licenses/foundry-cli-bin/NOTICE"
-    else
-      [[ -s "${installed}/lib/foundry-cli/templates/README.md" ]]
-    fi
-  fi
   echo "Updated and built package: ${layout}"
 done
 
-for defect in checksum missing-core; do
-  work="${test_root}/${defect}"
-  make_workspace "${work}" core-only
+for defect in checksum LICENSE README.md bin/foundry-cli-ts libexec/cli-ts/1.0.0/launch.cjs; do
+  work="${test_root}/missing-${defect//\//-}"
+  make_workspace "${work}" with-go-extras
   if [[ "${defect}" == checksum ]]; then
     write_release "$(printf '%064d' 0)"
   else
-    tar -C "${work}/archive" -czf "${ARCHIVE_FIXTURE}" foundry-cli LICENSE
+    tar -C "${work}/archive" -czf "${ARCHIVE_FIXTURE}" --exclude="${defect}" \
+      LICENSE README.md bin libexec foundry-cli templates NOTICE
     write_release
   fi
   cp "${work}/repo/foundry-cli-bin/PKGBUILD" "${work}/before.PKGBUILD"
@@ -149,7 +158,7 @@ for defect in checksum missing-core; do
 done
 
 work="${test_root}/prepare-checksum"
-make_workspace "${work}" core-only
+make_workspace "${work}" ts-only
 "${work}/repo/scripts/update-foundry-cli-bin.sh"
 printf 'Corrupted download\n' > "${ARCHIVE_FIXTURE}"
 if run_makepkg "${work}" > "${work}/makepkg.log" 2>&1; then
@@ -157,5 +166,5 @@ if run_makepkg "${work}" > "${work}/makepkg.log" 2>&1; then
   exit 1
 fi
 grep -q 'FAILED' "${work}/makepkg.log"
-[[ ! -e "${work}/repo/foundry-cli-bin/src/foundry-cli" ]]
+[[ ! -e "${work}/repo/foundry-cli-bin/src/bin" ]]
 echo 'prepare() rejected the checksum mismatch before extraction'
