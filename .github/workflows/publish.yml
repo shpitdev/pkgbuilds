@@ -10,7 +10,6 @@ on:
           - changed
           - foundry-cli-bin
           - tabex-bin
-          - osyrra-bin
         default: changed
   push:
     branches:
@@ -42,7 +41,7 @@ jobs:
 
           if [[ -n "$TARGET_PACKAGE" && "$TARGET_PACKAGE" != changed ]]; then
             case "$TARGET_PACKAGE" in
-              foundry-cli-bin|tabex-bin|osyrra-bin) ;;
+              foundry-cli-bin|tabex-bin) ;;
               *) echo 'Unknown package' >&2; exit 1 ;;
             esac
             [[ -f "$TARGET_PACKAGE/PKGBUILD" ]]

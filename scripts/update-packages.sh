@@ -9,14 +9,10 @@ fi
 
 if [[ "$1" == "auto" ]]; then
   packages=(tabex-bin)
-  if [[ -n "${SHPIT_GH_TOKEN:-}" || -z "${GITHUB_ACTIONS:-}" ]]; then
-    packages+=(osyrra-bin)
-  fi
 elif [[ "$1" == "all" ]]; then
   packages=(
     foundry-cli-bin
     tabex-bin
-    osyrra-bin
   )
 else
   packages=("$@")
@@ -36,13 +32,6 @@ for package in "${packages[@]}"; do
         "${repo_root}/scripts/update-tabex-bin.sh" --optional
       else
         "${repo_root}/scripts/update-tabex-bin.sh"
-      fi
-      ;;
-    osyrra-bin)
-      if [[ "$1" == "auto" ]]; then
-        "${repo_root}/scripts/update-osyrra-bin.sh" --optional
-      else
-        "${repo_root}/scripts/update-osyrra-bin.sh"
       fi
       ;;
     *)

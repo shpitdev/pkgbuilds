@@ -65,7 +65,7 @@ jobs:
         if: ${{ steps.detect.outputs.changed == 'true' }}
         run: |
           git checkout -B "${UPDATE_BRANCH}"
-          git add README.md docs scripts .github/workflows foundry-cli-bin tabex-bin osyrra-bin
+          git add README.md docs scripts .github/workflows foundry-cli-bin tabex-bin
           git commit -m "chore(pkgbuilds): bump package versions"
           git push --force --set-upstream origin "${UPDATE_BRANCH}"
 
