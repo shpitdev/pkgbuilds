@@ -10,7 +10,7 @@ Use this first.
    - set workflow permissions to `Read and write`
    - enable `Allow GitHub Actions to create and approve pull requests`
 4. Do not add any AUR secrets yet.
-5. Attach `SHPIT_GH_TOKEN` if you want Actions to bump private SHPIT packages or publish verified Tabex binaries from the private source release.
+5. Attach `SHPIT_GH_TOKEN` if you want Actions to publish verified Tabex binaries from the private source release.
 6. Run the `version-bumps` workflow manually.
 
 Result:
@@ -72,7 +72,7 @@ If you are logged into GitHub locally with `gh auth login`, you can run:
 ./scripts/validate-packages.sh
 ```
 
-That uses your local GitHub CLI session for private release access.
+The updater uses your local GitHub CLI session to read public release metadata.
 
 For `tabex-bin`, the package install hook now points users at:
 

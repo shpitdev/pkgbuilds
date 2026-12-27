@@ -7,26 +7,14 @@ if (($# == 0)); then
   set -- auto
 fi
 
-if [[ "$1" == "auto" ]]; then
+if [[ "$1" == "auto" || "$1" == "all" ]]; then
   packages=(tabex-bin)
-elif [[ "$1" == "all" ]]; then
-  packages=(
-    foundry-cli-bin
-    tabex-bin
-  )
 else
   packages=("$@")
 fi
 
 for package in "${packages[@]}"; do
   case "${package}" in
-    foundry-cli-bin)
-      if [[ "$1" == "auto" ]]; then
-        "${repo_root}/scripts/update-foundry-cli-bin.sh" --optional
-      else
-        "${repo_root}/scripts/update-foundry-cli-bin.sh"
-      fi
-      ;;
     tabex-bin)
       if [[ "$1" == "auto" ]]; then
         "${repo_root}/scripts/update-tabex-bin.sh" --optional

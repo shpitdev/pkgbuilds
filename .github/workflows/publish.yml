@@ -8,7 +8,6 @@ on:
         type: choice
         options:
           - changed
-          - foundry-cli-bin
           - tabex-bin
         default: changed
   push:
@@ -41,7 +40,7 @@ jobs:
 
           if [[ -n "$TARGET_PACKAGE" && "$TARGET_PACKAGE" != changed ]]; then
             case "$TARGET_PACKAGE" in
-              foundry-cli-bin|tabex-bin) ;;
+              tabex-bin) ;;
               *) echo 'Unknown package' >&2; exit 1 ;;
             esac
             [[ -f "$TARGET_PACKAGE/PKGBUILD" ]]
@@ -99,8 +98,6 @@ jobs:
 
       - name: Check publishing configuration
         id: config
-        env:
-          PACKAGE: ${{ matrix.package }}
         run: |
           #!/usr/bin/env bash
           set -euo pipefail
@@ -109,9 +106,6 @@ jobs:
           else
             echo 'enabled=false' >> "${GITHUB_OUTPUT}"
             echo "AUR publish skipped: AUR secrets are not configured."
-            if [[ "$PACKAGE" == foundry-cli-bin ]]; then
-              exit 1
-            fi
           fi
 
       - name: Install publish dependencies
