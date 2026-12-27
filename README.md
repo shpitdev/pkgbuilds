@@ -6,13 +6,11 @@ Arch Linux package definitions for SHPIT-maintained command-line tools.
 
 | Package | Upstream | Notes |
 |---|---|---|
-| `foundry-cli-bin` | `shpitdev/foundry-cli` GitHub Releases | Private release assets. Same auth model as the other SHPIT packages. |
 | `tabex-bin` | `shpitdev/pkgbuilds` GitHub Releases | Public binary release assets mirrored from the private Tabex release after digest and archive verification. No GitHub credentials are required to install a mirrored version. |
 
 ## Automation
 
-- `.github/workflows/version-bumps.yml` keeps non-Foundry packages in the scheduled rolling PR. Dispatching with `foundry_cli_release_tag=vX.Y.Z` updates only Foundry CLI on a dedicated branch, opens a PR, validates it in the job, and squash-merges it with `SHPIT_GH_TOKEN`. That token needs private release read access plus contents and pull-request write access in this repo.
-- Equal or older versions are no-ops. `dry_run=true` creates and validates a draft PR, including for an older tag, but never merges or publishes. Do not merge dry-run PRs. Validation failures leave the candidate PR open and the job red.
+- `.github/workflows/version-bumps.yml` opens or updates a rolling PR for new public Tabex releases on a schedule or manual dispatch.
 - `.github/workflows/validate.yml` is non-mutating PR validation. It checks PKGBUILD syntax and confirms `.SRCINFO` is in sync.
 - `.github/workflows/publish.yml` publishes every changed package directory to the AUR after changes land on `main`, but cleanly skips publishing until AUR secrets exist.
 
@@ -37,7 +35,7 @@ cd <package-dir>
 makepkg -si
 ```
 
-`gh auth login` must be configured with access to the `shpitdev` org before `makepkg` can download the private `foundry-cli-bin` release assets. Tabex versions published through the public binary channel need no GitHub credentials.
+Tabex versions published through the public binary channel need no GitHub credentials.
 
 After installing `tabex-bin`, start with:
 
@@ -51,12 +49,11 @@ The package includes an install hook that prints the same guidance after install
 
 - You can use this repo immediately without creating the AUR repositories or AUR secrets.
 - The scheduled/manual bump workflow uses the repository `GITHUB_TOKEN` for branch and PR operations in this repo.
-- Without `SHPIT_GH_TOKEN`, the workflow skips the private `foundry-cli-bin` update. Public Tabex package updates remain available.
 - Without AUR secrets, the publish workflow exits successfully without pushing anywhere.
 
 ## Secrets
 
-- `SHPIT_GH_TOKEN` — optional for routine version bumps; required by the trusted `publish-tabex-release` workflow only to read an exact stable release from the private Tabex repository. The workflow uses its repository-scoped token to trigger the local package bump only after the public mirror verifies. The secret is also required to refresh the other private SHPIT packages.
+- `SHPIT_GH_TOKEN` lets `publish-tabex-release` read a stable release from the private Tabex repository. After verifying the public mirror, the workflow uses its repository token to trigger the package update.
 - `AUR_USERNAME`, `AUR_EMAIL`, `AUR_SSH_PRIVATE_KEY` — optional until you actually want to publish to AUR.
 
 ## Local Auth
@@ -75,19 +72,7 @@ The package includes an install hook that prints the same guidance after install
 
 1. Create the GitHub repository and enable Actions.
 2. In `Settings -> Actions -> General`, set workflow permissions to read and write, and enable GitHub Actions to create pull requests.
-3. Attach the `SHPIT_GH_TOKEN` secret (org-level or repo-level) to this repo so the Tabex publisher and private-package bump paths can read their private release assets.
+3. Attach the `SHPIT_GH_TOKEN` secret (org-level or repo-level) to this repo so the Tabex publisher can read private release assets.
 4. When the AUR repos exist, add `AUR_USERNAME`, `AUR_EMAIL`, and `AUR_SSH_PRIVATE_KEY`.
 5. Run `version-bumps` manually once, confirm the PR output, then merge.
 6. After the first merge, `publish.yml` will start pushing package updates to AUR only if those AUR secrets are present.
-
-### Foundry CLI AUR recovery
-
-The real-actor package PR merge triggers `publish.yml` on main. Foundry CLI
-publishing compares version and package revision against AUR after cloning;
-equal or older retries are no-ops, and concurrent stale pushes fail without force. Missing AUR
-credentials fail the Foundry CLI publish job. To retry publishing an already
-merged version without touching other packages:
-
-```sh
-gh workflow run publish.yml --repo shpitdev/pkgbuilds --ref main -f package=foundry-cli-bin
-```

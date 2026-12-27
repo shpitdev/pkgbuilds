@@ -10,10 +10,6 @@ for package_dir in "${repo_root}"/*; do
   "${repo_root}/scripts/validate-package.sh" "${package_dir}"
 done
 
-"${repo_root}/scripts/validate-foundry-cli-archive.test.sh"
-"${repo_root}/scripts/select-foundry-cli-asset.test.sh"
-"${repo_root}/scripts/update-foundry-cli-bin.test.sh"
-
 tabex_pkg="${repo_root}/tabex-bin"
 if [[ -f "${tabex_pkg}/PKGBUILD" ]]; then
   grep -q 'install="${pkgname}\.install"' "${tabex_pkg}/PKGBUILD"
@@ -23,7 +19,3 @@ fi
 bash -n "${repo_root}/scripts/publish-tabex-release.sh"
 "${repo_root}/scripts/publish-tabex-release.test.sh"
 "${repo_root}/scripts/update-tabex-bin.test.sh"
-
-"${repo_root}/scripts/bump-foundry-cli-release.test.sh"
-"${repo_root}/scripts/validate-foundry-cli-checksum.test.sh"
-"${repo_root}/scripts/publish-foundry-cli.test.sh"
